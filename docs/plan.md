@@ -23,6 +23,7 @@ footer's link to eigenomar.com, and [UI4](#ui4), the lowercase page, on
   | --- | --- |
   | EO | ecosystem onboarding |
   | UI | the page: how it looks and how it's used |
+  | QA | quality: the tests, and the CI that runs them on every pull request |
   | DOC | the product's documents: vision, architecture, design, testing strategy, and verification and validation |
   | SCM | source control and delivery: CI, branching, protection, releases and versioning |
   | MIG | the backlog moves into GitHub issues: the cutover to GitHub as its home |
@@ -63,6 +64,7 @@ footer's link to eigenomar.com, and [UI4](#ui4), the lowercase page, on
 | [UI2](#ui2) | the ecosystem's tab icon | xs | none | done |
 | [UI3](#ui3) | a footer link to eigenomar.com | xs | none | done |
 | [UI4](#ui4) | the page in lowercase | xs | none | done |
+| [QA2](#qa2) | tests for the calculation, the page and the static build, run on every pull request | m | none | open |
 | [DOC5](#doc5) | the product's documents | tbd | `meta-eigenomar` ST1 | open |
 | [SCM5](#scm5) | the ecosystem's SCM strategy | tbd | `meta-eigenomar` ST2 | open |
 | [MIG5](#mig5) | the backlog moves into GitHub issues | xs | `meta-eigenomar` ST3 | open |
@@ -423,6 +425,53 @@ A ticket here doesn't change the calculation, so it doesn't need the test of
   same day, where the same checks pass at mortgager.eigenomar.com, through
   Pyodide. The static build's local preview wasn't opened in a browser.
 
+## Quality
+
+The tests, and the CI that runs them on every pull request. Added on
+2026-12-06 at the owner's request: `main` accepts outside changes only through
+a pull request, and a pull request is safe to merge only once its checks have
+run the tests. QA's numbers are shared across the ecosystem, so this lane
+starts at QA2.
+
+### Tickets
+
+<a id="qa2"></a>
+
+#### QA2 · tests for the calculation, the page and the static build, run on every pull request · open
+
+- **why:** there are no tests. A push to `main` deploys, and the only check is
+  that `python build_static.py` succeeds, plus a calculation tried by hand on
+  the Flask app and on the static build. `main` now accepts outside changes
+  only through a pull request, and that pull request's checks have to show
+  that the numbers are still right.
+- **do:**
+  - pytest tests for `src/mortgage.py` and `src/utils.py`:
+    - `calculate_pmt` against values worked out by hand, including a 0%
+      interest rate.
+    - the debt reaching 0 in the last month.
+    - the rent and renting-out functions for each `RentTerm`.
+    - `get_idx_of_sign_change` with no sign change at all.
+  - tests for `src/api.py`'s `calculate` and `calculate_json`: valid input
+    gives the expected totals, and bad or missing fields give an error
+    response, not an exception.
+  - a test of Flask's `/calculate` endpoint through its test client, and a
+    test that `build_static.py` builds `dist/` with the page, the scripts and
+    every file in `src/`.
+  - one fixture of inputs with known results, shared by the API and endpoint
+    tests, so that the Flask app and the Pyodide build are checked against
+    the same numbers.
+  - `.github/workflows/ci.yml` runs the tests and `python build_static.py` on
+    every push and on every pull request to `main`, on `ubuntu-latest`, with
+    its job summary. Its job is a required check of `main`'s ruleset.
+- **needs:** nothing.
+- **done when:**
+  - [ ] the tests pass on Windows and on Linux, and `CLAUDE.md`'s commands
+    give the test command.
+  - [ ] a pull request to `main` runs the workflow and passes, and the ruleset
+    lists its job as required.
+  - [ ] `CLAUDE.md`'s "no tests" line, the before-pushing steps and
+    `project.yaml`'s `delivery.ci` say what runs now.
+
 ## Ecosystem standards
 
 The ecosystem's contract, in `meta-eigenomar`, is adding two standards that
@@ -505,6 +554,11 @@ up.
 
 ## Log
 
+- 2026-12-06 · QA2 · Added, in a new lane, at the owner's request, from a
+  session in `meta-eigenomar`: tests for the calculation, the page and the
+  static build, run in CI on every pull request, now that `main` accepts
+  outside changes only through a pull request. Its issue is
+  [#6](https://github.com/eigenomarksamy/mortgager/issues/6).
 - 2026-11-27 · UI3, UI4 · Merged in `b428abc` and deployed. The checks pass
   at mortgager.eigenomar.com, in light and dark, at 1280 and 375 px.
 - 2026-11-27 · UI3, UI4 · Added and done at the owner's request, from a
